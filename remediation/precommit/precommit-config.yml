@@ -28,7 +28,7 @@ hooks:
     - repo: https://github.com/gherynos/pre-commit-java
       rev: v0.6.37
       hooks:
-        - id: Checkstyle
+        - id: checkstyle
   C:
     - repo: https://github.com/pocc/pre-commit-hooks
       rev: v1.3.5
@@ -48,7 +48,7 @@ hooks:
     - repo: https://github.com/jumanjihouse/pre-commit-hooks
       rev: 3.0.0
       hooks:
-        - id: RuboCop
+        - id: rubocop
   Go:
     - repo: https://github.com/golangci/golangci-lint
       rev: v2.12.2
