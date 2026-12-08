@@ -1,0 +1,8 @@
+name: 'Changed Files'
+github-token:
+  action-input:
+    input: token
+    is-default: true
+  permissions:
+    pull-requests: read
+    pull-requests-reason: to list the files changed in a pull request #Reference:https://github.com/step-security/changed-files/blob/4f22382816c0c1e409ad3ef837abbb6e44e4da99/src/changedFiles.ts#L594

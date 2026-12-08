@@ -1,0 +1,16 @@
+name: step-security forks of changed files and release asset
+on:
+  pull_request:
+jobs:
+  build:
+    permissions:
+      contents: read  # for step-security/fetch-gh-release-asset to read a release and download its asset
+      pull-requests: read  # for step-security/changed-files to list the files changed in a pull request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: step-security/changed-files@v45
+      - uses: step-security/fetch-gh-release-asset@v1
+        with:
+          repo: test-org/widgets
+          file: widgets.tar.gz
