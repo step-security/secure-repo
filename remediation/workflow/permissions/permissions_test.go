@@ -73,6 +73,47 @@ func TestAddJobLevelPermissions(t *testing.T) {
 	}
 }
 
+// A job that uses an action missing from the knowledge base cannot have its
+// permissions computed: the job gets KnownIssue-4 and the workflow is returned
+// unchanged, with no permissions added. The workflow-level fallback is then
+// skipped too, since the error is not "already has permissions".
+func TestAddJobLevelPermissionsActionNotInKnowledgeBase(t *testing.T) {
+	os.Setenv("KBFolder", "../../../knowledge-base/actions")
+
+	const input = `name: action not in the knowledge base
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: test-org/not-in-knowledge-base@v1
+`
+
+	resp, err := AddJobLevelPermissions(input, false)
+	if err != nil {
+		t.Fatalf("AddJobLevelPermissions returned an error: %v", err)
+	}
+
+	if resp.FinalOutput != input {
+		t.Errorf("the workflow must be returned unchanged, got:\n%s", resp.FinalOutput)
+	}
+	if !resp.HasErrors {
+		t.Error("HasErrors must be true for a job with an action missing from the knowledge base")
+	}
+
+	const wantError = "KnownIssue-4: Action test-org/not-in-knowledge-base@v1 is not in the knowledge base"
+	if len(resp.JobErrors) != 1 || resp.JobErrors[0].JobName != "build" ||
+		len(resp.JobErrors[0].Errors) != 1 || resp.JobErrors[0].Errors[0] != wantError {
+		t.Errorf("JobErrors = %+v, want one error %q for job build", resp.JobErrors, wantError)
+	}
+
+	if ShouldAddWorkflowLevelPermissions(resp.JobErrors) {
+		t.Error("workflow-level permissions must not be added when an action is missing from the knowledge base")
+	}
+}
+
 func TestAddJobLevelPermissionsWithEmptyTopLevel(t *testing.T) {
 	const inputDirectory = "../../../testfiles/joblevelpermskb/input"
 	const outputDirectory = "../../../testfiles/joblevelpermskb/output"
