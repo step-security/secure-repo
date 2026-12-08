@@ -22,6 +22,11 @@ type UpdatePrecommitConfigResponse struct {
 type UpdatePrecommitConfigRequest struct {
 	Content   string
 	Languages []string
+	// PinRevs writes the rev of every repo added to the config as the
+	// full-length commit SHA the recommended tag points to, followed by a
+	// "# frozen: <tag>" comment. Repos that are already in the config keep
+	// the rev they have.
+	PinRevs bool
 }
 
 type PrecommitConfig struct {
@@ -159,6 +164,12 @@ func UpdatePrecommitConfig(precommitConfig string, Hooks []Repo) (*UpdatePrecomm
 			}
 			if repoAlreadyExist {
 				break
+			}
+		}
+		if updatePrecommitConfigRequest.PinRevs && !repoAlreadyExist {
+			Update.Rev, err = getPinnedRev(Update.Repo, Update.Rev)
+			if err != nil {
+				return nil, err
 			}
 		}
 		response.FinalOutput, err = addHook(Update, repoAlreadyExist, response.FinalOutput,
