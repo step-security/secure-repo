@@ -1,0 +1,8 @@
+name: 'Fetch Github Release Asset'
+github-token:
+  action-input:
+    input: token
+    is-default: true
+  permissions:
+    contents: read
+    contents-reason: to read a release and download its asset #Reference:https://github.com/step-security/fetch-gh-release-asset/blob/00c60ee8441f1720f81316a32b00cc929c81d3c1/index.ts#L90
