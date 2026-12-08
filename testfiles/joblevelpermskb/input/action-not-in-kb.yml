@@ -1,0 +1,9 @@
+name: action not in the knowledge base
+on:
+  pull_request:
+jobs:
+  job-with-error:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: test-org/not-in-knowledge-base@v1
