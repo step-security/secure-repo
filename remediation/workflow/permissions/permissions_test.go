@@ -76,27 +76,22 @@ func TestAddJobLevelPermissions(t *testing.T) {
 // A job that uses an action missing from the knowledge base cannot have its
 // permissions computed: the job gets KnownIssue-4 and the workflow is returned
 // unchanged, with no permissions added. The workflow-level fallback is then
-// skipped too, since the error is not "already has permissions".
+// skipped too, since the error is not "already has permissions". The output
+// fixture is the same workflow as the input; this test checks the error.
 func TestAddJobLevelPermissionsActionNotInKnowledgeBase(t *testing.T) {
 	os.Setenv("KBFolder", "../../../knowledge-base/actions")
 
-	const input = `name: action not in the knowledge base
-on:
-  pull_request:
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: test-org/not-in-knowledge-base@v1
-`
+	input, err := ioutil.ReadFile("../../../testfiles/joblevelpermskb/input/action-not-in-kb.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	resp, err := AddJobLevelPermissions(input, false)
+	resp, err := AddJobLevelPermissions(string(input), false)
 	if err != nil {
 		t.Fatalf("AddJobLevelPermissions returned an error: %v", err)
 	}
 
-	if resp.FinalOutput != input {
+	if resp.FinalOutput != string(input) {
 		t.Errorf("the workflow must be returned unchanged, got:\n%s", resp.FinalOutput)
 	}
 	if !resp.HasErrors {
