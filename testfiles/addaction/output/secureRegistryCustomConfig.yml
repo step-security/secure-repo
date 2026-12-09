@@ -1,0 +1,14 @@
+name: test-secure-registry
+on:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2
+        with:
+          egress-policy: block
+
+      - uses: actions/checkout@v4
+      - run: npm ci
