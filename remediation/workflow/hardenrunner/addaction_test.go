@@ -1075,71 +1075,49 @@ func TestHardenRunnerUpdateBoundary(t *testing.T) {
 }
 
 // SecureRegistry adds secure-registry: true to the default step. A custom
-// Config ignores it, and an existing Harden-Runner step is not changed unless
-// Subtractive is set.
+// Config ignores it, and an existing Harden-Runner step changes only when
+// Subtractive is set. Each case has an input and an expected output file.
 func TestAddActionWithSecureRegistry(t *testing.T) {
 	const inputDirectory = "../../../testfiles/addaction/input"
 	const outputDirectory = "../../../testfiles/addaction/output"
 
-	input, err := ioutil.ReadFile(path.Join(inputDirectory, "labelScalar.yml"))
-	if err != nil {
-		t.Fatalf("error reading test file: %v", err)
+	custom := "- name: Harden Runner\n  uses: step-security/harden-runner@v2\n  with:\n    egress-policy: block"
+	tests := []struct {
+		fileName    string
+		config      HardenRunnerConfig
+		wantUpdated bool
+	}{
+		// The default step is added with secure-registry: true.
+		{fileName: "secureRegistryDefault.yml", config: HardenRunnerConfig{SecureRegistry: true}, wantUpdated: true},
+		// Off: the default step is added as before.
+		{fileName: "secureRegistryOff.yml", config: HardenRunnerConfig{SecureRegistry: false}, wantUpdated: true},
+		// A custom step is added as written, without secure-registry.
+		{fileName: "secureRegistryCustomConfig.yml", config: HardenRunnerConfig{Config: custom, SecureRegistry: true}, wantUpdated: true},
+		// An existing step is left as it is.
+		{fileName: "secureRegistryExistingStep.yml", config: HardenRunnerConfig{SecureRegistry: true}, wantUpdated: false},
+		// With Subtractive, an existing default step gets secure-registry: true.
+		{fileName: "secureRegistryExistingStepSubtractive.yml", config: HardenRunnerConfig{SecureRegistry: true, Subtractive: true}, wantUpdated: true},
 	}
-
-	t.Run("default step gets secure-registry", func(t *testing.T) {
-		got, updated, err := AddAction(string(input), HardenRunnerConfig{SecureRegistry: true}, false, false, false)
-		if err != nil || !updated {
-			t.Fatalf("AddAction() = %v, %v", updated, err)
-		}
-		expected, err := ioutil.ReadFile(path.Join(outputDirectory, "labelScalar-secure-registry.yml"))
-		if err != nil {
-			t.Fatalf("error reading output file: %v", err)
-		}
-		if got != string(expected) {
-			t.Errorf("AddAction() mismatch\nGot:\n%s\nWant:\n%s", got, string(expected))
-		}
-	})
-
-	t.Run("off keeps the default step", func(t *testing.T) {
-		got, _, err := AddAction(string(input), HardenRunnerConfig{SecureRegistry: false}, false, false, false)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Contains(got, "secure-registry") {
-			t.Errorf("secure-registry added while off:\n%s", got)
-		}
-	})
-
-	t.Run("custom config is used as written", func(t *testing.T) {
-		custom := "- name: Harden Runner\n  uses: step-security/harden-runner@v2\n  with:\n    egress-policy: block"
-		got, _, err := AddAction(string(input), HardenRunnerConfig{Config: custom, SecureRegistry: true}, false, false, false)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Contains(got, "secure-registry") || !strings.Contains(got, "egress-policy: block") {
-			t.Errorf("custom config not used as written:\n%s", got)
-		}
-	})
-
-	t.Run("existing step unchanged without Subtractive", func(t *testing.T) {
-		existing := "name: ci\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Harden Runner\n        uses: step-security/harden-runner@v2\n        with:\n          egress-policy: audit\n      - uses: actions/checkout@v4\n"
-		got, updated, err := AddAction(existing, HardenRunnerConfig{SecureRegistry: true}, false, false, false)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if updated || got != existing {
-			t.Errorf("existing step changed:\n%s", got)
-		}
-	})
-
-	t.Run("existing step updated with Subtractive", func(t *testing.T) {
-		existing := "name: ci\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Harden the runner (Audit all outbound calls)\n        uses: step-security/harden-runner@v2\n        with:\n          egress-policy: audit\n      - uses: actions/checkout@v4\n"
-		got, updated, err := AddAction(existing, HardenRunnerConfig{SecureRegistry: true, Subtractive: true}, false, false, false)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !updated || !strings.Contains(got, "secure-registry: true") {
-			t.Errorf("existing step not updated with Subtractive (updated=%v):\n%s", updated, got)
-		}
-	})
+	for _, tt := range tests {
+		t.Run(tt.fileName, func(t *testing.T) {
+			input, err := ioutil.ReadFile(path.Join(inputDirectory, tt.fileName))
+			if err != nil {
+				t.Fatalf("error reading input file: %v", err)
+			}
+			expected, err := ioutil.ReadFile(path.Join(outputDirectory, tt.fileName))
+			if err != nil {
+				t.Fatalf("error reading output file: %v", err)
+			}
+			got, updated, err := AddAction(string(input), tt.config, false, false, false)
+			if err != nil {
+				t.Fatalf("AddAction() error = %v", err)
+			}
+			if updated != tt.wantUpdated {
+				t.Errorf("AddAction() updated = %v, want %v", updated, tt.wantUpdated)
+			}
+			if got != string(expected) {
+				t.Errorf("AddAction() mismatch for %s\nGot:\n%s\nWant:\n%s", tt.fileName, got, string(expected))
+			}
+		})
+	}
 }

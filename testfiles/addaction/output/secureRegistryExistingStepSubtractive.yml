@@ -1,4 +1,4 @@
-name: test-label-scalar
+name: test-secure-registry-existing-step-subtractive
 on:
   push:
 jobs:
@@ -10,6 +10,5 @@ jobs:
         with:
           egress-policy: audit
           secure-registry: true
-
-      - uses: actions/checkout@v3
-      - run: echo "build"
+      - uses: actions/checkout@v4
+      - run: npm ci
