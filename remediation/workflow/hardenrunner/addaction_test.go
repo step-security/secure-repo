@@ -1073,3 +1073,51 @@ func TestHardenRunnerUpdateBoundary(t *testing.T) {
 		})
 	}
 }
+
+// SecureRegistry adds secure-registry: true to the default step. A custom
+// Config ignores it, and an existing Harden-Runner step changes only when
+// Subtractive is set. Each case has an input and an expected output file.
+func TestAddActionWithSecureRegistry(t *testing.T) {
+	const inputDirectory = "../../../testfiles/addaction/input"
+	const outputDirectory = "../../../testfiles/addaction/output"
+
+	custom := "- name: Harden Runner\n  uses: step-security/harden-runner@v2\n  with:\n    egress-policy: block"
+	tests := []struct {
+		fileName    string
+		config      HardenRunnerConfig
+		wantUpdated bool
+	}{
+		// The default step is added with secure-registry: true.
+		{fileName: "secureRegistryDefault.yml", config: HardenRunnerConfig{SecureRegistry: true}, wantUpdated: true},
+		// Off: the default step is added as before.
+		{fileName: "secureRegistryOff.yml", config: HardenRunnerConfig{SecureRegistry: false}, wantUpdated: true},
+		// A custom step is added as written, without secure-registry.
+		{fileName: "secureRegistryCustomConfig.yml", config: HardenRunnerConfig{Config: custom, SecureRegistry: true}, wantUpdated: true},
+		// An existing step is left as it is.
+		{fileName: "secureRegistryExistingStep.yml", config: HardenRunnerConfig{SecureRegistry: true}, wantUpdated: false},
+		// With Subtractive, an existing default step gets secure-registry: true.
+		{fileName: "secureRegistryExistingStepSubtractive.yml", config: HardenRunnerConfig{SecureRegistry: true, Subtractive: true}, wantUpdated: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.fileName, func(t *testing.T) {
+			input, err := ioutil.ReadFile(path.Join(inputDirectory, tt.fileName))
+			if err != nil {
+				t.Fatalf("error reading input file: %v", err)
+			}
+			expected, err := ioutil.ReadFile(path.Join(outputDirectory, tt.fileName))
+			if err != nil {
+				t.Fatalf("error reading output file: %v", err)
+			}
+			got, updated, err := AddAction(string(input), tt.config, false, false, false)
+			if err != nil {
+				t.Fatalf("AddAction() error = %v", err)
+			}
+			if updated != tt.wantUpdated {
+				t.Errorf("AddAction() updated = %v, want %v", updated, tt.wantUpdated)
+			}
+			if got != string(expected) {
+				t.Errorf("AddAction() mismatch for %s\nGot:\n%s\nWant:\n%s", tt.fileName, got, string(expected))
+			}
+		})
+	}
+}
