@@ -1,0 +1,16 @@
+name: changed files and release asset
+on:
+  pull_request:
+jobs:
+  build:
+    permissions:
+      contents: read  # for dsaltares/fetch-gh-release-asset to read a release and download its asset
+      pull-requests: read  # for tj-actions/changed-files to list the files changed in a pull request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: tj-actions/changed-files@v45
+      - uses: dsaltares/fetch-gh-release-asset@1.1.2
+        with:
+          repo: test-org/widgets
+          file: widgets.tar.gz
