@@ -1,0 +1,10 @@
+name: 'Changed Files'
+github-token:
+  action-input:
+    input: token
+    is-default: true
+  permissions:
+    contents: read
+    contents-reason: to compare commits and list the files they changed #Reference:https://github.com/tj-actions/changed-files/blob/1254cca6ac8b9c3047ba83a11b20c9dd8d9b0572/src/changedFiles.ts#L601
+    pull-requests: read
+    pull-requests-reason: to list the files changed in a pull request #Reference:https://github.com/tj-actions/changed-files/blob/1254cca6ac8b9c3047ba83a11b20c9dd8d9b0572/src/changedFiles.ts#L586
