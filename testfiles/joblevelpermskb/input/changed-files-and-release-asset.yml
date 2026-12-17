@@ -1,0 +1,13 @@
+name: changed files and release asset
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: tj-actions/changed-files@v45
+      - uses: dsaltares/fetch-gh-release-asset@1.1.2
+        with:
+          repo: test-org/widgets
+          file: widgets.tar.gz
