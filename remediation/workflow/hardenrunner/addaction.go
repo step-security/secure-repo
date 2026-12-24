@@ -16,6 +16,10 @@ const (
 	HardenRunnerActionPath    = "step-security/harden-runner"
 	HardenRunnerActionName    = "Harden the runner (Audit all outbound calls)"
 	DefaultHardenRunnerConfig = "- name: Harden the runner (Audit all outbound calls)\n  uses: step-security/harden-runner@v2\n  with:\n    egress-policy: audit"
+	// DefaultHardenRunnerConfigWithSecureRegistry is the default step with
+	// Secure Registry turned on, used when HardenRunnerConfig.SecureRegistry is
+	// set and no custom Config is given.
+	DefaultHardenRunnerConfigWithSecureRegistry = DefaultHardenRunnerConfig + "\n    secure-registry: true"
 )
 
 type HardenRunnerConfig struct {
@@ -28,6 +32,12 @@ type HardenRunnerConfig struct {
 	// is NOT added to that job. This is an exclusion that takes precedence over the
 	// RunnerLabels allow-list and applies regardless of SkipHardenRunner.
 	ExemptRunnerLabels []string `json:"exemptRunnerLabels,omitempty"`
+	// SecureRegistry adds secure-registry: true to the default Harden-Runner
+	// step, the one used when Config is empty, so package installs in the job
+	// go through the StepSecurity Secure Registry. A custom Config is used as
+	// written and ignores it. Like any other change to the step, an existing
+	// Harden-Runner step gets it only when Subtractive is set.
+	SecureRegistry bool `json:"secureRegistry,omitempty"`
 }
 
 // getJobRunsOnLabels extracts the runs-on labels from a job's yaml.Node.
@@ -151,6 +161,9 @@ func leadingWhitespace(s string) string {
 func AddAction(inputYaml string, hardenRunnerConfig HardenRunnerConfig, pinActions, pinToImmutable bool, skipContainerJobs bool) (string, bool, error) {
 	if hardenRunnerConfig.Config == "" {
 		hardenRunnerConfig.Config = DefaultHardenRunnerConfig
+		if hardenRunnerConfig.SecureRegistry {
+			hardenRunnerConfig.Config = DefaultHardenRunnerConfigWithSecureRegistry
+		}
 	}
 	workflow := metadata.Workflow{}
 	updated := false

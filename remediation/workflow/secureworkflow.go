@@ -111,6 +111,12 @@ func SecureWorkflow(queryStringParams map[string]string, inputYaml string, svc d
 		skipHardenRunnerForContainers = true
 	}
 
+	// enableSecureRegistry adds secure-registry: true to the default
+	// Harden-Runner step. Off unless asked for, so existing callers are unchanged.
+	if queryStringParams["enableSecureRegistry"] == "true" {
+		hardenRunnerConfig.SecureRegistry = true
+	}
+
 	if queryStringParams["replaceActionByMajorTag"] == "true" {
 		replaceActionByMajorTag = true
 	}
