@@ -38,6 +38,19 @@ func TestUpdatePrecommitConfig(t *testing.T) {
 			Languages: []string{"Ruby", "Shell"},
 			isChanged: true,
 		},
+		{
+			// the hook ids written for Java and Ruby must match the ids
+			// published by the hook repos, which are case-sensitive
+			fileName:  "java-ruby.yml",
+			Languages: []string{"Java", "Ruby"},
+			isChanged: true,
+		},
+		{
+			// hooks that are already configured must not be added again
+			fileName:  "language-hooks-already-present.yml",
+			Languages: []string{"Java", "Ruby"},
+			isChanged: false,
+		},
 	}
 
 	for _, test := range tests {
